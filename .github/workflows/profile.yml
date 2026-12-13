@@ -1,0 +1,29 @@
+name: Refresh profile
+on:
+  schedule: [{cron: "30 0 * * *"}]  # 06:00 IST
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [generate.py, 'fonts/**', .github/workflows/profile.yml]
+permissions:
+  contents: write
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 generate.py
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_USER: ${{ github.repository_owner }}
+      - uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            assets/snake-light.svg?color_snake=#6b1f24&color_dots=#e6dac1,#cdb68a,#b08d57,#8c4a3a,#6b1f24
+            assets/snake-dark.svg?color_snake=#c2a05f&color_dots=#221d18,#1f4a41,#2f6f61,#43a08a,#8fd3bf
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets
+          git diff --cached --quiet || { git commit -m "Refresh cards" && git push; }
